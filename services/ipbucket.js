@@ -70,4 +70,4 @@ const unwatchBucket = (bucket) => {
 
 const listWatched = () => [...loadWatched()];
 
-module.exports = { bucketFor, isWatched, watchBucket, unwatchBucket, listWatched };
+module.exports = { getKey, bucketFor, isWatched, watchBucket, unwatchBucket, listWatched };

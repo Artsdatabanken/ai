@@ -388,6 +388,7 @@ const findInatPhotos = async (rawName, license, page = 1, taxonId = null) => {
 };
 
 module.exports = {
+  publicBaseUrl,
   PICTURE_SIZES,
   REQUIRED_SIZES,
   INAT_LICENSES,

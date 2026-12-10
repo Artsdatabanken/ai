@@ -648,6 +648,8 @@ paths:
                     type: string
                   uploadSecret:
                     type: string
+        '400':
+          description: No image, too many images, or an image over 20 MB
         '401':
           description: Unauthorized
         '403':
@@ -659,8 +661,8 @@ paths:
       summary: MCP endpoint for AI assistants
       description: >
         Model Context Protocol over streamable HTTP, without sessions. Takes JSON-RPC
-        messages and requires an API token. Offers the tools identify_species,
-        get_taxon_picture and get_news; their parameters are listed by the tools/list
+        messages and requires an API token. Offers the tools get_upload_link,
+        identify_species, get_taxon_picture and get_news; their parameters are listed by the tools/list
         method. Request bodies can be at most 30 MB.
       tags:
         - MCP
@@ -713,6 +715,125 @@ paths:
           description: Request body too large
         '429':
           description: Too many requests
+  /mcp/upload/{key}:
+    parameters:
+      - in: path
+        name: key
+        required: true
+        schema:
+          type: string
+        description: The upload key in the address the MCP endpoint gives
+    post:
+      summary: Upload photos
+      description: >
+        Uploads photos to identify through MCP and returns an upload_id for the tool
+        identify_species. They are stored encrypted and deleted within two hours.
+      tags:
+        - MCP
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                image:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: string
+                    format: binary
+                  description: JPEG or PNG, at most 20 MB each
+      responses:
+        '200':
+          description: The photos were saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  upload_id:
+                    type: string
+                  uploaded:
+                    type: integer
+        '400':
+          description: No photo, not a JPEG or PNG, or too large
+        '404':
+          description: The upload address is invalid or has expired
+        '429':
+          description: Too many requests
+        '500':
+          description: Internal Server Error
+  /mcp/upload/{key}/{id}:
+    parameters:
+      - in: path
+        name: key
+        required: true
+        schema:
+          type: string
+        description: The upload key in the address the MCP endpoint gives
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          pattern: '^[0-9a-f]{32}$'
+        description: The upload_id from the MCP tool get_upload_link
+    get:
+      summary: Upload page
+      description: Web page for uploading photos to identify through MCP.
+      tags:
+        - MCP
+      responses:
+        '200':
+          description: The page
+          content:
+            text/html:
+              schema:
+                type: string
+        '404':
+          description: The upload address is invalid or has expired
+    post:
+      summary: Upload photos from the upload page
+      description: >
+        Uploads photos to identify through MCP. They are stored encrypted and deleted
+        within two hours.
+      tags:
+        - MCP
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                image:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: string
+                    format: binary
+                  description: JPEG or PNG, at most 20 MB each
+      responses:
+        '200':
+          description: The photos were saved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  upload_id:
+                    type: string
+                  uploaded:
+                    type: integer
+        '400':
+          description: No photo, not a JPEG or PNG, or too large
+        '404':
+          description: The upload address is invalid or has expired
+        '429':
+          description: Too many requests
+        '500':
+          description: Internal Server Error
   /admin/tokens/{tokenPrefix}/secret:
     post:
       summary: Create or rotate a token's signing secret

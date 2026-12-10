@@ -90,6 +90,10 @@ const getCountryFromCoordinatesOrIP = (latitude, longitude, req) => {
       }
     }
 
+    if (req.ignoreClientIP) {
+      return { country: "Unknown", detectedIP: null };
+    }
+
     const clientIP = getClientIP(req);
     if (clientIP && clientIP !== "unknown") {
       if (isPrivateIP(clientIP)) {
