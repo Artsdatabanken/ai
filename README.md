@@ -137,13 +137,10 @@ claude mcp add --transport http artsorakel https://ai.artsdatabanken.no/mcp --he
 |------|-------------|
 | `identify_species` | Identify the species in 1 to 10 photos of the same individual |
 | `get_taxon_picture` | Link to the profile picture of a taxon, by scientific name |
-| `get_taxon_description` | One-sentence description in Norwegian, by scientific name id |
-| `get_random_taxon` | Scientific name id of a random species |
 | `get_news` | The RSS feed |
 
-`identify_species` takes photos as public https links (`image_urls`) or as base64
-(`images_base64`). They must be JPEG, PNG or WebP, at most 20 MB each, and a whole
-request at most 30 MB. The photos are not stored.
+`identify_species` takes photos as base64 (`images_base64`). They must be JPEG, PNG or
+WebP, at most 20 MB each, and a whole request at most 30 MB. The photos are not stored.
 
 The model is chosen from `latitude` and `longitude`. The caller's IP address is ignored,
 since it belongs to the AI service rather than the user. Without coordinates the

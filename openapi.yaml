@@ -660,9 +660,8 @@ paths:
       description: >
         Model Context Protocol over streamable HTTP, without sessions. Takes JSON-RPC
         messages and requires an API token. Offers the tools identify_species,
-        get_taxon_picture, get_taxon_description, get_random_taxon and get_news; their
-        parameters are listed by the tools/list method. Request bodies can be at most
-        30 MB.
+        get_taxon_picture and get_news; their parameters are listed by the tools/list
+        method. Request bodies can be at most 30 MB.
       tags:
         - MCP
       security:

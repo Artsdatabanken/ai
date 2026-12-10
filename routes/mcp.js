@@ -6,8 +6,7 @@ const { toNodeHandler } = require("@modelcontextprotocol/node");
 const { idLimiter } = require("../middleware/rateLimiters");
 const { authenticateApiToken, verifyAllowedOrigin } = require("../middleware/auth");
 const { getId, recacheTaxa } = require("../services/identification");
-const { ImageError, imageFromUrl, imageFromBase64 } = require("../services/imageFetch");
-const { getDescriptionStub, getRandomAcceptedSpeciesId } = require("../services/descriptionStub");
+const { ImageError, imageFromBase64 } = require("../services/imageData");
 const { getPicture } = require("../services/taxon");
 const { writelog, writeErrorLog, writeRejectionLog } = require("../services/logging");
 
@@ -57,19 +56,12 @@ const summarize = (json) => ({
   warnings: json.warnings
 });
 
-const identify = async (req, { image_urls = [], images_base64 = [], latitude, longitude, date, model }) => {
-  const count = image_urls.length + images_base64.length;
-  if (count === 0 || count > MAX_IMAGES) {
-    throw new ImageError(`Give between 1 and ${MAX_IMAGES} images`);
-  }
+const identify = async (req, { images_base64, latitude, longitude, date, model }) => {
   if ((latitude === undefined) !== (longitude === undefined)) {
     return failure("Give both latitude and longitude, or neither");
   }
 
-  const files = [
-    ...images_base64.map(imageFromBase64),
-    ...(await Promise.all(image_urls.map(imageFromUrl)))
-  ];
+  const files = images_base64.map(imageFromBase64);
 
   const body = Object.fromEntries(
     Object.entries({ latitude, longitude, date, model }).filter(([, value]) => value !== undefined)
@@ -100,10 +92,8 @@ const createServer = (req) => {
         "Norwegian model is used, unless the token is tied to another one.",
       annotations: READ_ONLY,
       inputSchema: z.object({
-        image_urls: z.array(z.string()).max(MAX_IMAGES).optional()
-          .describe("Public https links that point directly to JPEG, PNG or WebP images"),
-        images_base64: z.array(z.string()).max(MAX_IMAGES).optional()
-          .describe("Base64 encoded JPEG, PNG or WebP images, for when there is no link"),
+        images_base64: z.array(z.string()).min(1).max(MAX_IMAGES)
+          .describe("The photos, as base64 encoded JPEG, PNG or WebP"),
         latitude: z.number().min(-90).max(90).optional().describe("Where the photo was taken, decimal degrees"),
         longitude: z.number().min(-180).max(180).optional().describe("Where the photo was taken, decimal degrees"),
         date: z.iso.date().optional().describe("When the photo was taken, YYYY-MM-DD"),
@@ -124,36 +114,6 @@ const createServer = (req) => {
     safely("get_taxon_picture", async ({ scientific_name }) => {
       const url = getPicture(scientific_name);
       return url ? result(url) : failure("Artsorakel has no picture of that taxon");
-    })
-  );
-
-  server.registerTool(
-    "get_taxon_description",
-    {
-      title: "Get taxon description",
-      description:
-        "Get a one-sentence description, in Norwegian, of what kind of organism a taxon is. Takes the numeric part " +
-        "of a scientificNameId that starts with NBIC, so 3838 for NBIC:3838.",
-      annotations: READ_ONLY,
-      inputSchema: z.object({ scientific_name_id: z.string().regex(/^\d{1,10}$/) })
-    },
-    safely("get_taxon_description", async ({ scientific_name_id }) => {
-      const html = await getDescriptionStub(scientific_name_id);
-      return html ? result(html) : failure("No taxon with that id");
-    })
-  );
-
-  server.registerTool(
-    "get_random_taxon",
-    {
-      title: "Get random taxon",
-      description: "Get the scientific name id of a random species, for use with get_taxon_description.",
-      annotations: READ_ONLY,
-      inputSchema: z.object({})
-    },
-    safely("get_random_taxon", async () => {
-      const id = await getRandomAcceptedSpeciesId();
-      return id ? result({ scientificNameId: id }) : failure("No species available");
     })
   );
 
