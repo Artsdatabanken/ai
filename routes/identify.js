@@ -1,10 +1,9 @@
 const { idLimiter } = require("../middleware/rateLimiters");
 const { authenticateApiToken, verifyAllowedOrigin } = require("../middleware/auth");
 const { verifyRequestSignature } = require("../middleware/signature");
-const { getId, simplifyJson } = require("../services/identification");
+const { getId, simplifyJson, recacheTaxa } = require("../services/identification");
 const { saveImagesAndGetToken } = require("../services/encryption");
 const { writelog, writeErrorLog, writeRejectionLog, requestOrigin } = require("../services/logging");
-const { maybeRecache } = require("../services/taxon");
 
 const LEGACY_ORIGIN = "https://orakel.artsdatabanken.no";
 const LEGACY_APPLICATION = "legacy-root";
@@ -44,16 +43,7 @@ const identify = async (req, res) => {
       res.status(200).json(json);
     }
 
-    if (json?.predictions?.[0]?.taxa) {
-      json.predictions[0].taxa.items.forEach((taxon) => {
-        const splitId = String(taxon.scientific_name_id || "").split(":");
-        const sciNameId = splitId[0] === "NBIC" ? splitId[1] : null;
-
-        maybeRecache(sciNameId, taxon.scientific_name).catch((e) => {
-          writeErrorLog(`Background recache failed for ${taxon.scientific_name}`, e);
-        });
-      });
-    }
+    recacheTaxa(json);
   } catch (error) {
     writeErrorLog(`Error while running getId() on ${req.path} endpoint`, error);
     if (!res.headersSent) {

@@ -654,6 +654,66 @@ paths:
           description: Forbidden
         '500':
           description: Internal Server Error
+  /mcp:
+    post:
+      summary: MCP endpoint for AI assistants
+      description: >
+        Model Context Protocol over streamable HTTP, without sessions. Takes JSON-RPC
+        messages and requires an API token. Offers the tools identify_species,
+        get_taxon_picture, get_taxon_description, get_random_taxon and get_news; their
+        parameters are listed by the tools/list method. Request bodies can be at most
+        30 MB.
+      tags:
+        - MCP
+      security:
+        - apiToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                jsonrpc:
+                  type: string
+                  enum: ['2.0']
+                id:
+                  oneOf:
+                    - type: string
+                    - type: integer
+                method:
+                  type: string
+                params:
+                  type: object
+              required:
+                - jsonrpc
+                - method
+            example:
+              jsonrpc: '2.0'
+              id: 1
+              method: tools/list
+      responses:
+        '200':
+          description: JSON-RPC response, as JSON or as an event stream
+          content:
+            application/json:
+              schema:
+                type: object
+            text/event-stream:
+              schema:
+                type: string
+        '202':
+          description: Notification accepted
+        '400':
+          description: Bad request
+        '401':
+          description: Unauthorized
+        '403':
+          description: Forbidden
+        '413':
+          description: Request body too large
+        '429':
+          description: Too many requests
   /admin/tokens/{tokenPrefix}/secret:
     post:
       summary: Create or rotate a token's signing secret
