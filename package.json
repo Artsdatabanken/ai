@@ -10,6 +10,8 @@
   "author": "Wouter Koch",
   "license": "MIT",
   "dependencies": {
+    "@modelcontextprotocol/node": "^2.1.2",
+    "@modelcontextprotocol/server": "^2.5.0",
     "@opentelemetry/api": "^1.9.0",
     "@rapideditor/country-coder": "^5.6.1",
     "applicationinsights": "^3.14.0",
@@ -21,7 +23,8 @@
     "form-data": "^4.0.5",
     "multer": "^2.1.1",
     "node-cron": "^4.2.1",
-    "sanitize-filename": "^1.6.3"
+    "sanitize-filename": "^1.6.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"

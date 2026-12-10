@@ -3,7 +3,7 @@ const FormData = require("form-data");
 const stream = require("stream");
 const { server_url } = require("../config/constants");
 const { writeErrorLog } = require("./logging");
-const { getName, getPicture, newDeadline } = require("./taxon");
+const { getName, getPicture, newDeadline, maybeRecache } = require("./taxon");
 const { getCountryFromCoordinatesOrIP, parseCoordinate } = require("./geolocation");
 const { getWarnings } = require("./warnings");
 
@@ -272,7 +272,21 @@ const getId = async (req) => {
   }
 };
 
+const recacheTaxa = (json) => {
+  if (!json?.predictions?.[0]?.taxa) return;
+
+  json.predictions[0].taxa.items.forEach((taxon) => {
+    const splitId = String(taxon.scientific_name_id || "").split(":");
+    const sciNameId = splitId[0] === "NBIC" ? splitId[1] : null;
+
+    maybeRecache(sciNameId, taxon.scientific_name).catch((e) => {
+      writeErrorLog(`Background recache failed for ${taxon.scientific_name}`, e);
+    });
+  });
+};
+
 module.exports = {
   getId,
-  simplifyJson
+  simplifyJson,
+  recacheTaxa
 };

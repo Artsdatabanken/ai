@@ -30,6 +30,7 @@ const { refreshListVersions } = require("./services/taxon");
 const { setupCronJobs } = require("./jobs/cron");
 
 const identifyRoutes = require("./routes/identify");
+const mcpRoutes = require("./routes/mcp");
 const adminRoutes = require("./routes/admin");
 const taxonRoutes = require("./routes/taxon");
 const miscRoutes = require("./routes/misc");
@@ -87,7 +88,10 @@ if (trustProxyConfig === "false") {
   app.set("trust proxy", trustProxyConfig);
 }
 
-app.use(express.json({ limit: "1mb" }));
+const parseJson = express.json({ limit: "1mb" });
+app.use((req, res, next) =>
+  /^\/mcp\/?$/i.test(req.path) ? next() : parseJson(req, res, next)
+);
 app.use(express.urlencoded({ extended: false, limit: "1mb" }));
 
 var corsOptions = {
@@ -110,6 +114,7 @@ const storage = multer.memoryStorage();
 const upload = multer({ storage: storage, limits: { fileSize: 20 * 1024 * 1024, files: 10 } });
 
 identifyRoutes(app, upload);
+mcpRoutes(app);
 adminRoutes(app, upload);
 taxonRoutes(app);
 pictureRoutes(app, upload);
