@@ -114,7 +114,7 @@ const storage = multer.memoryStorage();
 const upload = multer({ storage: storage, limits: { fileSize: 20 * 1024 * 1024, files: 10 } });
 
 identifyRoutes(app, upload);
-mcpRoutes(app);
+mcpRoutes(app, upload);
 adminRoutes(app, upload);
 taxonRoutes(app);
 pictureRoutes(app, upload);
@@ -129,12 +129,14 @@ app.use((error, req, res, next) => {
 
   const status = error?.status || (error?.code?.startsWith?.("LIMIT_") ? 400 : 500);
   res.status(status).json({
-    error: status === 400 ? "Bad request" : "Internal server error",
+    error: status < 500 ? "Bad request" : "Internal server error",
     message: error?.code === "LIMIT_FILE_SIZE"
       ? "An image exceeds the 20 MB limit"
       : error?.code === "LIMIT_FILE_COUNT"
         ? "Too many images"
-        : undefined
+        : error?.type === "entity.too.large"
+          ? "The request is too large"
+          : undefined
   });
 });
 

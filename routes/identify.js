@@ -28,6 +28,10 @@ const allowLegacyOrigin = (req, res, next) => {
 };
 
 const identify = async (req, res) => {
+  if (!req.files?.length) {
+    return res.status(400).json({ error: "Bad request", message: "No image" });
+  }
+
   try {
     let json = await getId(req);
 

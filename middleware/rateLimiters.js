@@ -20,6 +20,39 @@ const idLimiter = rateLimit({
   },
 });
 
+const mcpAuthLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 100,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: ipKey,
+  skipSuccessfulRequests: true,
+  requestWasSuccessful: (_req, res) => ![401, 403].includes(res.statusCode),
+  handler: (request, response, next, options) => {
+    writeErrorLog(
+      `Too many failed MCP requests`,
+      `IP ${getClientIP(request)}`
+    );
+    return response.status(options.statusCode).send(options.message);
+  },
+});
+
+const mcpLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 100,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => `${ipKey(req)} ${req.auth.token}`,
+  skip: (req) => req.body?.method !== "tools/call",
+  handler: (request, response, next, options) => {
+    writeErrorLog(
+      `Too many MCP requests`,
+      `IP ${getClientIP(request)}`
+    );
+    return response.status(options.statusCode).send(options.message);
+  },
+});
+
 const apiLimiter = rateLimit({
   windowMs: 1 * 60 * 1000,
   max: 30,
@@ -85,6 +118,8 @@ const pictureLimiter = rateLimit({
 
 module.exports = {
   idLimiter,
+  mcpAuthLimiter,
+  mcpLimiter,
   apiLimiter,
   authLimiter,
   adminLimiter,

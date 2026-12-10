@@ -80,6 +80,9 @@ node server.js
 |--------|----------|-------------|
 | POST | `/identify` | Identify species from images (requires API token) |
 | POST | `/mcp` | MCP endpoint for AI assistants (requires API token) |
+| GET | `/mcp/upload/{key}/{id}` | Page for uploading photos to identify through MCP |
+| POST | `/mcp/upload/{key}` | Upload photos to identify through MCP, returns an upload_id |
+| POST | `/mcp/upload/{key}/{id}` | Upload photos from that page |
 | POST | `/` | Legacy identification endpoint |
 | GET | `/` | Service status: deployed commit, branch, build time |
 | GET | `/rss` | RSS feed |
@@ -127,7 +130,8 @@ HTTP, no sessions). It takes the same API tokens as `/identify`, in the same hea
 Authorization: Bearer <token>
 ```
 
-For example, in Claude Code:
+In the Claude app, add a custom connector with the address `https://ai.artsdatabanken.no/mcp`,
+choose "API key" as the sign-in method, and send it as "Authorization: Bearer". In Claude Code:
 
 ```bash
 claude mcp add --transport http artsorakel https://ai.artsdatabanken.no/mcp --header "Authorization: Bearer <token>"
@@ -135,19 +139,34 @@ claude mcp add --transport http artsorakel https://ai.artsdatabanken.no/mcp --he
 
 | Tool | Description |
 |------|-------------|
+| `get_upload_link` | A link to a page where the user can upload the photos |
 | `identify_species` | Identify the species in 1 to 10 photos of the same individual |
 | `get_taxon_picture` | Link to the profile picture of a taxon, by scientific name |
 | `get_news` | The RSS feed |
 
-`identify_species` takes photos as base64 (`images_base64`). They must be JPEG, PNG or
-WebP, at most 20 MB each, and a whole request at most 30 MB. The photos are not stored.
+An assistant that can run commands uploads the photos itself and gets an `upload_id`.
+When it connects, the endpoint tells it the command to use:
+
+```bash
+curl -F "image=@1.jpg" -F "image=@2.jpg" https://ai.artsdatabanken.no/mcp/upload/<key>
+```
+
+One that cannot calls `get_upload_link` and passes the link to the user, who picks the
+photos on a web page. Sending again from that page replaces the photos. Either way it then calls `identify_species` with the `upload_id`.
+The key in the address only allows uploading, and works for seven days. Uploaded photos
+are stored encrypted and deleted within two hours.
+
+A program can instead send the photos along as base64 (`images_base64`), at most 30 MB
+per request. Those are not stored. All photos must be JPEG or PNG, at most 20 MB each.
 
 The model is chosen from `latitude` and `longitude`. The caller's IP address is ignored,
 since it belongs to the AI service rather than the user. Without coordinates the
 Norwegian model is used, unless the token is tied to another model or `model` is
 `global`, which selects the European one.
 
-Every MCP request counts towards the same rate limit as `/identify`.
+Identifications through MCP are in the request logs with `mcp` as their origin.
+
+Each token can make 100 tool calls per 5 minutes from one IP address.
 
 ## Securing a token
 
